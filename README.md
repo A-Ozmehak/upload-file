@@ -11,8 +11,8 @@ You can limit the file type to images(pdf, png, jpg) or whatever you like, the i
 
 ## Instructions Backend
 
-GET request to fetch file(s)
-POST request to upload file
+GET request to fetch file(s).
+POST request to upload file.
 The backend can eather save the files in a specific folder, or keep them in memory during run time.
 
 Implementing more functionallity is not necessary, but you are welcome to do so.
