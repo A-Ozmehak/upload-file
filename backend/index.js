@@ -9,7 +9,7 @@ const PORT = 5000;
 
 app.use(cors());
 
-// Storage setup for multer
+// Multer storage setup
 const uploadDir = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir);
@@ -36,25 +36,55 @@ const upload = multer({
   },
 });
 
-// Upload endpoint
-app.post('/upload', upload.single('file'), (req, res) => {
+const { exec } = require('child_process');
+
+// Endpoint for file upload
+app.post('/upload', upload.single('file'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No file uploaded' });
   }
-  res.json({ message: 'File uploaded successfully', filename: req.file.originalname });
-});
+  // Run Python script to fix filename and wait for result
+  const { exec } = require('child_process');
+  exec('python3 ../fix_filenames.py', (err, stdout, stderr) => {
+    let fixedName = req.file.originalname;
+  
+    const match = stdout.match(/LATEST_FILENAME:(.*)/);
+    if (match && match[1]) {
+      fixedName = match[1].trim();
+    }
+    if (err) {
+      console.error('Filename fix error:', stderr);
+    } else {
+      console.log('Filename fix:', stdout);
+    }
 
-// List files endpoint
-app.get('/files', (req, res) => {
-  fs.readdir(uploadDir, (err, files) => {
-    if (err) return res.status(500).json({ error: 'Could not list files' });
-    res.json({ files: files.map(filename => ({ filename })) });
+    setTimeout(() => {
+      res.json({ message: 'File uploaded successfully', filename: encodeURIComponent(fixedName) });
+    }, 100);
   });
 });
 
-// Download endpoint
+// Endpoint to list files
+app.get('/files', (req, res) => {
+  fs.readdir(uploadDir, (err, files) => {
+    if (err) return res.status(500).json({ error: 'Could not list files' });
+    const fileList = files.map(filename => {
+      const filePath = path.join(uploadDir, filename);
+      let size = 0;
+      try {
+        size = fs.statSync(filePath).size;
+      } catch (e) {}
+      // Encode filename for safe transport (frontend will decode)
+      return { filename: encodeURIComponent(filename), size };
+    });
+    res.json({ files: fileList });
+  });
+});
+
+// Endpoint to download file
 app.get('/files/:filename', (req, res) => {
-  const filePath = path.join(uploadDir, req.params.filename);
+  const decodedFilename = decodeURIComponent(req.params.filename);
+  const filePath = path.join(uploadDir, decodedFilename);
   if (!fs.existsSync(filePath)) {
     return res.status(404).json({ error: 'File not found' });
   }

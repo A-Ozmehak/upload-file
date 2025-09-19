@@ -41,29 +41,39 @@ function DisplayFiles() {
 					<div>No files uploaded yet.</div>
 				) : (
 					<div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-						{files.map((file) => (
-							<button
-								key={file.filename}
-								style={{
-									display: 'flex',
-									flexDirection: 'column',
-									alignItems: 'center',
-									padding: '0.4rem',
-									border: '1px solid #ccc',
-									borderRadius: '6px',
-									
-									cursor: 'pointer',
-									minWidth: '30px',
-									maxWidth: '80px',
-									fontSize: '0.8rem',
-								}}
-								onClick={() => {
-									window.location.href = `http://localhost:5000/files/${encodeURIComponent(file.filename)}`;
-								}}
-							>
-								<span style={{ fontSize: '2rem' }}>{getIcon(file.filename)}</span>
-							</button>
-						))}
+						{files.map((file) => {
+							const displayName = decodeURIComponent(file.filename);
+							return (
+								<button
+									key={file.filename}
+									style={{
+										display: 'flex',
+										flexDirection: 'column',
+										alignItems: 'center',
+										padding: '0.4rem',
+										border: '1px solid #ccc',
+										borderRadius: '6px',
+										cursor: 'pointer',
+										minWidth: '30px',
+										maxWidth: '120px',
+										fontSize: '0.8rem',
+									}}
+									onClick={() => {
+										window.location.href = `http://localhost:5000/files/${encodeURIComponent(file.filename)}`;
+									}}
+								>
+									<span style={{ fontSize: '2rem' }}>{getIcon(file.filename)}</span>
+									<span style={{ marginTop: '0.3rem', wordBreak: 'break-all' }}>{displayName}</span>
+									<span style={{ marginTop: '0.2rem', color: '#555', fontSize: '0.75rem' }}>
+										{typeof file.size === 'number' && !isNaN(file.size)
+											? file.size >= 1024 * 1024
+												? `${(file.size / (1024 * 1024)).toFixed(2)} MB`
+												: `${(file.size / 1024).toFixed(1)} KB`
+											: 'Okänd storlek'}
+									</span>
+								</button>
+							);
+						})}
 					</div>
 				)}
 			</div>
